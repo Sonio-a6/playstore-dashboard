@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Play Store Analytics Dashboard</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+
+    <script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="dark-theme">
+
+    <header class="app-header">
+        <div class="header-logo">
+            <i class="fa-solid fa-chart-line-up logo-icon"></i>
+            <h1>PlayStore<span>Bubble</span></h1>
+        </div>
+
+        <div class="header-status-panel">
+            <div class="ist-clock-card">
+                <span class="clock-label" id="i18n-clock-label">IST TIME</span>
+                <span id="ist-clock-value" class="clock-time">00:00:00 PM</span>
+            </div>
+            <div class="status-indicator-badge locked" id="dashboard-status-badge">
+                <span class="status-dot pulsing"></span>
+                <span id="status-badge-text">DASHBOARD LOCKED</span>
+            </div>
+        </div>
+
+        <div class="header-controls-group" style="display: flex; align-items: center; gap: 15px;">
+
+            <div class="language-selector-panel" style="display: flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.02); padding: 6px 12px; border-radius: 12px; border: 1px solid var(--border-color);">
+                <i class="fa-solid fa-globe" style="color: var(--accent-purple); font-size: 14px;"></i>
+                <select id="app-language-select" class="map-select-dropdown" style="padding: 4px 8px; font-size: 12px; border-radius: 6px; border: none; background: transparent; color: var(--text-primary); cursor: pointer; font-family: 'Outfit'; outline: none;">
+                    <option value="en" selected style="background-color: #0b0f19; color: #f8fafc;">English</option>
+                    <option value="hi" style="background-color: #0b0f19; color: #f8fafc;">हिंदी (Hindi)</option>
+                    <option value="ta" style="background-color: #0b0f19; color: #f8fafc;">தமிழ் (Tamil)</option>
+                    <option value="de" style="background-color: #0b0f19; color: #f8fafc;">Deutsch (German)</option>
+                </select>
+            </div>
+
+            <div class="dev-mode-panel">
+                <label class="switch-container">
+                    <input type="checkbox" id="bypass-time-checkbox">
+                    <span class="switch-slider"></span>
+                </label>
+                <span class="dev-label" id="i18n-bypass-label">Bypass Time Lock (Debug)</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+
+        <div class="lock-screen-container" id="lock-screen">
+            <div class="glass-lock-card">
+                <div class="lock-icon-wrapper">
+                    <i class="fa-solid fa-lock-keyhole"></i>
+                </div>
+                <h2>Visualization Restricted</h2>
+                <p class="lock-msg">
+                    This interactive analytics graph works only between <strong class="highlight-text">5:00 PM IST and 7:00 PM IST</strong>.
+                </p>
+                <div class="countdown-section">
+                    <div class="countdown-title">TIME UNTIL ACTIVE WINDOW</div>
+                    <div class="countdown-digits" id="countdown-timer-root">00:00:00</div>
+                </div>
+                <div class="time-window-note">
+                    <i class="fa-solid fa-circle-info"></i>
+                    <span>Please use the "Bypass Time Lock" toggle in the header for evaluation.</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-content-wrapper hidden" id="dashboard-content">
+
+            <section class="kpi-grid">
+                <div class="kpi-card">
+                    <div class="kpi-icon-box pink-accent">
+                        <i class="fa-solid fa-gamepad"></i>
+                    </div>
+                    <div class="kpi-details">
+                        <span class="kpi-title" id="i18n-kpi-game">Game Apps</span>
+                        <h3 id="kpi-game-count">0</h3>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon-box blue-accent">
+                        <i class="fa-solid fa-mobile-screen-button"></i>
+                    </div>
+                    <div class="kpi-details">
+                        <span class="kpi-title" id="i18n-kpi-other">Other Apps</span>
+                        <h3 id="kpi-other-count">0</h3>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon-box green-accent">
+                        <i class="fa-solid fa-star"></i>
+                    </div>
+                    <div class="kpi-details">
+                        <span class="kpi-title" id="i18n-kpi-rating">Avg Rating</span>
+                        <h3 id="kpi-avg-rating">0.00</h3>
+                    </div>
+                </div>
+                <div class="kpi-card">
+                    <div class="kpi-icon-box purple-accent">
+                        <i class="fa-solid fa-cloud-arrow-down"></i>
+                    </div>
+                    <div class="kpi-details">
+                        <span class="kpi-title" id="i18n-kpi-installs">Total Installs</span>
+                        <h3 id="kpi-total-installs">0</h3>
+                    </div>
+                </div>
+            </section>
+
+            <div class="dashboard-body-layout">
+
+                <aside class="sidebar-filters-panel">
+                    <div class="panel-header">
+                        <i class="fa-solid fa-sliders-up"></i>
+                        <h2 id="i18n-sidebar-title">Refine Dataset</h2>
+                    </div>
+
+                    <div class="filter-section">
+                        <div class="filter-title-row">
+                            <label id="i18n-filter-rating">Rating Threshold</label>
+                            <span class="filter-value-badge" id="rating-val">> 3.5</span>
+                        </div>
+                        <input type="range" id="filter-rating" min="3.5" max="5.0" step="0.1" value="3.5" class="custom-slider">
+                    </div>
+
+                    <div class="filter-section">
+                        <div class="filter-title-row">
+                            <label id="i18n-filter-reviews">Minimum Reviews</label>
+                            <span class="filter-value-badge" id="reviews-val">> 500</span>
+                        </div>
+                        <input type="range" id="filter-reviews" min="500" max="500000" step="500" value="500" class="custom-slider">
+                    </div>
+
+                    <div class="filter-section">
+                        <div class="filter-title-row">
+                            <label id="i18n-filter-size">Max App Size (MB)</label>
+                            <span class="filter-value-badge" id="size-val">100 MB</span>
+                        </div>
+                        <input type="range" id="filter-size" min="1" max="100" step="1" value="100" class="custom-slider">
+                    </div>
+
+                    <div class="filter-section">
+                        <label class="section-label" id="i18n-filter-categories">Included Categories</label>
+                        <div class="categories-checkbox-list" id="categories-checkboxes">
+
+                        </div>
+                    </div>
+                </aside>
+
+                <section class="chart-visualization-area">
+                    <div class="visuals-card chart-container-card" id="bubble-chart-card">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <h2 id="i18n-chart-title">Size vs Rating Analysis</h2>
+                                <p id="i18n-chart-subtitle">Bubble size reflects total app installs. Game category highlighted in Pink.</p>
+                            </div>
+                            <div class="chart-legend-indicator">
+                                <span class="legend-color pink"></span>
+                                <span class="legend-label">Game</span>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper-box" style="position: relative;">
+                            <div id="bubble-chart-canvas"></div>
+                            <div id="chart-lock-overlay" class="chart-lock-overlay hidden">
+                                <div class="lock-icon-wrapper">
+                                    <i class="fa-solid fa-lock-keyhole"></i>
+                                </div>
+                                <h2>Visualization Restricted</h2>
+                                <p class="lock-msg">
+                                    This interactive analytics graph works only between <strong class="highlight-text">5:00 PM IST and 7:00 PM IST</strong>.
+                                </p>
+                                <div class="countdown-section">
+                                    <div class="countdown-title">TIME UNTIL ACTIVE WINDOW</div>
+                                    <div class="countdown-digits" id="countdown-timer">00:00:00</div>
+                                </div>
+                                <div class="time-window-note">
+                                    <i class="fa-solid fa-circle-info"></i>
+                                    <span>Please use the "Bypass Time Lock" toggle in the header for evaluation.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="visuals-card map-container-card" id="map-chart-card">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <h2 id="i18n-map-title">Global Installs by Category</h2>
+                                <p id="i18n-map-subtitle">Interactive Choropleth map. Select category to visualize global install distribution.</p>
+                            </div>
+                            <div class="map-controls">
+                                <label for="map-category-select" class="map-select-label" id="i18n-map-select-label">Category</label>
+                                <select id="map-category-select" class="map-select-dropdown">
+
+                                </select>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper-box" style="position: relative; min-height: 450px;">
+                            <div id="choropleth-map-canvas" style="width: 100%; height: 450px;"></div>
+                            <div id="map-lock-overlay" class="chart-lock-overlay hidden">
+                                <div class="lock-icon-wrapper">
+                                    <i class="fa-solid fa-lock-keyhole"></i>
+                                </div>
+                                <h2>Visualization Restricted</h2>
+                                <p class="lock-msg">
+                                    This interactive global map works only between <strong class="highlight-text">6:00 PM IST and 8:00 PM IST</strong>.
+                                </p>
+                                <div class="countdown-section">
+                                    <div class="countdown-title">TIME UNTIL ACTIVE WINDOW</div>
+                                    <div class="countdown-digits" id="map-countdown-timer">00:00:00</div>
+                                </div>
+                                <div class="time-window-note">
+                                    <i class="fa-solid fa-circle-info"></i>
+                                    <span>Please use the "Bypass Time Lock" toggle in the header for evaluation.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="visuals-card timeline-container-card" id="timeline-chart-card">
+                        <div class="card-header">
+                            <div class="card-title-group">
+                                <h2 id="i18n-timeline-title">Play Store Installs Trend over Time</h2>
+                                <p id="i18n-timeline-subtitle">Installs trend aggregated by Month-Year. Shaded regions highlight periods of >20% Month-over-Month growth.</p>
+                            </div>
+                            <div class="map-controls">
+                                <label for="timeline-category-select" class="map-select-label" id="i18n-timeline-select-label">Category</label>
+                                <select id="timeline-category-select" class="map-select-dropdown">
+
+                                </select>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper-box" style="position: relative; min-height: 420px;">
+                            <div class="timeline-visual-layout">
+                                <div id="timeline-chart-canvas" style="flex: 2; min-width: 0;"></div>
+                                <div class="timeline-table-wrapper">
+                                    <table class="dashboard-data-table mini-table">
+                                        <thead>
+                                            <tr>
+                                                <th id="i18n-timeline-th-month">Month</th>
+                                                <th id="i18n-timeline-th-installs">Installs</th>
+                                                <th id="i18n-timeline-th-growth">MoM Growth</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="timeline-table-body">
+
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                            <div id="timeline-lock-overlay" class="chart-lock-overlay hidden">
+                                <div class="lock-icon-wrapper">
+                                    <i class="fa-solid fa-lock-keyhole"></i>
+                                </div>
+                                <h2 id="i18n-timeline-lock-title">Visualization Restricted</h2>
+                                <p class="lock-msg" id="i18n-timeline-lock-msg">
+                                    This interactive installs trend line chart works only between <strong class="highlight-text">6:00 PM IST and 9:00 PM IST</strong>.
+                                </p>
+                                <div class="countdown-section">
+                                    <div class="countdown-title" id="i18n-timeline-countdown-title">TIME UNTIL ACTIVE WINDOW</div>
+                                    <div class="countdown-digits" id="timeline-countdown-timer">00:00:00</div>
+                                </div>
+                                <div class="time-window-note">
+                                    <i class="fa-solid fa-circle-info"></i>
+                                    <span id="i18n-timeline-lock-note">Please use the "Bypass Time Lock" toggle in the header for evaluation.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="visuals-card full-width-card" id="stacked-chart-card">
+                        <div class="card-header">
+                            <div>
+                                <h2 id="i18n-stacked-title">Cumulative Installs Trend (T & P Categories)</h2>
+                                <p id="i18n-stacked-subtitle">Stacked area chart visualizing cumulative installations. Shaded months represent >25% MoM growth in any category.</p>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper-box" style="position: relative; min-height: 420px;">
+                            <div id="stacked-chart-canvas"></div>
+                            <div id="stacked-lock-overlay" class="chart-lock-overlay hidden">
+                                <div class="lock-icon-wrapper">
+                                    <i class="fa-solid fa-lock-keyhole"></i>
+                                </div>
+                                <h2 id="i18n-stacked-lock-title">Visualization Restricted</h2>
+                                <p class="lock-msg" id="i18n-stacked-lock-msg">
+                                    This cumulative installs stacked chart works only between <strong class="highlight-text">4:00 PM IST and 6:00 PM IST</strong>.
+                                </p>
+                                <div class="countdown-section">
+                                    <div class="countdown-title" id="i18n-stacked-countdown-title">TIME UNTIL ACTIVE WINDOW</div>
+                                    <div class="countdown-digits" id="stacked-countdown-timer">00:00:00</div>
+                                </div>
+                                <div class="time-window-note">
+                                    <i class="fa-solid fa-circle-info"></i>
+                                    <span id="i18n-stacked-lock-note">Please use the "Bypass Time Lock" toggle in the header for evaluation.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="visuals-card full-width-card" id="bar-chart-card">
+                        <div class="card-header">
+                            <div>
+                                <h2 id="i18n-bar-title">Average Rating & Reviews Comparison</h2>
+                                <p id="i18n-bar-subtitle">Grouped bar chart comparing average rating (left axis) and total reviews (right axis) for the top 10 categories by installs.</p>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper-box" style="position: relative; min-height: 420px;">
+                            <div id="bar-chart-canvas"></div>
+                            <div id="bar-lock-overlay" class="chart-lock-overlay hidden">
+                                <div class="lock-icon-wrapper">
+                                    <i class="fa-solid fa-lock-keyhole"></i>
+                                </div>
+                                <h2 id="i18n-bar-lock-title">Visualization Restricted</h2>
+                                <p class="lock-msg" id="i18n-bar-lock-msg">
+                                    This comparative grouped bar chart works only between <strong class="highlight-text">3:00 PM IST and 5:00 PM IST</strong>.
+                                </p>
+                                <div class="countdown-section">
+                                    <div class="countdown-title" id="i18n-bar-countdown-title">TIME UNTIL ACTIVE WINDOW</div>
+                                    <div class="countdown-digits" id="bar-countdown-timer">00:00:00</div>
+                                </div>
+                                <div class="time-window-note">
+                                    <i class="fa-solid fa-circle-info"></i>
+                                    <span id="i18n-bar-lock-note">Please use the "Bypass Time Lock" toggle in the header for evaluation.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="visuals-card full-width-card" id="dual-axis-chart-card">
+                        <div class="card-header">
+                            <div>
+                                <h2 id="i18n-dual-title">Installs & Revenue Analysis (Free vs Paid)</h2>
+                                <p id="i18n-dual-subtitle">Dual-axis comparison chart of average installs (left column axis) and average revenue (right line axis) for Free vs Paid apps in the top 3 categories.</p>
+                            </div>
+                        </div>
+                        <div class="chart-wrapper-box" style="position: relative; min-height: 420px;">
+                            <div id="dual-axis-canvas"></div>
+                            <div id="dual-axis-lock-overlay" class="chart-lock-overlay hidden">
+                                <div class="lock-icon-wrapper">
+                                    <i class="fa-solid fa-lock-keyhole"></i>
+                                </div>
+                                <h2 id="i18n-dual-lock-title">Visualization Restricted</h2>
+                                <p class="lock-msg" id="i18n-dual-lock-msg">
+                                    This installs and revenue comparison chart works only between <strong class="highlight-text">1:00 PM IST and 2:00 PM IST</strong>.
+                                </p>
+                                <div class="countdown-section">
+                                    <div class="countdown-title" id="i18n-dual-countdown-title">TIME UNTIL ACTIVE WINDOW</div>
+                                    <div class="countdown-digits" id="dual-axis-countdown-timer">00:00:00</div>
+                                </div>
+                                <div class="time-window-note">
+                                    <i class="fa-solid fa-circle-info"></i>
+                                    <span id="i18n-dual-lock-note">Please use the "Bypass Time Lock" toggle in the header for evaluation.</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="visuals-card data-table-card">
+                        <div class="card-header">
+                            <h2 id="i18n-table-title">Filtered App Records</h2>
+                            <span class="record-count-indicator" id="table-record-count">Showing 0 apps</span>
+                        </div>
+                        <div class="table-scroll-container">
+                            <table class="dashboard-data-table">
+                                <thead>
+                                    <tr>
+                                        <th id="i18n-th-app">App Name</th>
+                                        <th id="i18n-th-category">Category</th>
+                                        <th id="i18n-th-rating">Rating</th>
+                                        <th id="i18n-th-size">Size (MB)</th>
+                                        <th id="i18n-th-reviews">Reviews</th>
+                                        <th id="i18n-th-installs">Installs</th>
+                                        <th id="i18n-th-subjectivity">Avg Subjectivity</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="data-table-body">
+
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+
+        </div>
+
+    </main>
+
+    <script src="data.js"></script>
+    <script src="map_data.js"></script>
+    <script src="timeline_data.js"></script>
+    <script src="stacked_data.js"></script>
+    <script src="comparison_data.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>
